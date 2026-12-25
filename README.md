@@ -1,10 +1,12 @@
 # ⚡ Sink
 
-**A Simple / Speedy / Secure Link Shortener with Analytics, 100% run on Cloudflare.**
+**A Simple, Speedy, Secure, and Serverless Link Shortener with Analytics, Running Entirely on Cloudflare.**
 
-<a href="https://trendshift.io/repositories/10421" target="_blank">
+[Website](https://sink.cool) · [Documentation](https://docs.sink.cool) · [API Reference](https://sink.cool/_docs/scalar)
+
+<a href="https://trendshift.io/repositories/20331" target="_blank">
   <img
-    src="https://trendshift.io/api/badge/repositories/10421"
+    src="https://trendshift.io/api/badge/repositories/20331"
     alt="miantiao-me/Sink | Trendshift"
     width="250"
     height="55"
@@ -36,34 +38,47 @@
 </a>
 
 [<img src="https://devin.ai/assets/deepwiki-badge.png" alt="DeepWiki" height="20"/>](https://deepwiki.com/miantiao-me/Sink)
-![Cloudflare](https://img.shields.io/badge/Cloudflare-F69652?style=flat&logo=cloudflare&logoColor=white)
-![Nuxt](https://img.shields.io/badge/Nuxt-00DC82?style=flat&logo=nuxtdotjs&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
-![shadcn/ui](https://img.shields.io/badge/shadcn/ui-000000?style=flat&logo=shadcnui&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-F69652?style=flat&logo=cloudflareworkers&logoColor=white)
+![License](https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat)
 
-![Hero](./public/image.png)
+![Sink analytics dashboard](./docs/public/images/sink.cool_dashboard.png)
 
 ---
 
-## ✨ Features
+## ✨ What You Can Do
 
-- **🔗 URL Shortening:** Compress your URLs to their minimal length.
-- **📈 Analytics:** Monitor link analytics and gather insightful statistics.
-- **☁️ Serverless:** Deploy without the need for traditional servers.
-- **🎨 Customizable Slug:** Support for personalized slugs and case sensitivity.
-- **🪄 AI Slug:** Leverage AI to generate slugs.
-- **⏰ Link Expiration:** Set expiration dates for your links.
-- **📱 Device Routing:** Redirect iOS/Android users to different URLs (App Store links).
-- **🖼️ OpenGraph Preview:** Custom social media previews with title, description, and image.
-- **📊 Real-time Analytics:** Live 3D globe visualization and real-time event logs.
-- **🔲 QR Code:** Generate QR codes for your short links.
-- **📦 Import/Export:** Bulk migration via JSON/CSV files.
-- **🌍 Multi-language:** Full i18n support for the dashboard.
-- **🌙 Dark Mode:** Light, dark, and system theme support.
+- **🔗 Shorten URLs on Your Own Domain:** Create clean short links under one or multiple custom domains with optional case-sensitive slugs and UTM tracking.
+- **📈 Understand Your Traffic:** Explore visit & visitor trends, 7×24 activity heatmaps, country maps, UTM attribution, and 15-dimension breakdowns.
+- **🌍 Watch Traffic Live:** Follow recent visits on an interactive 3D/2D globe with city pulses and event streams.
+- **☁️ Run Without Maintaining Servers:** Deploy directly to your own Cloudflare account with zero VPS overhead.
+- **🪄 AI Slug & Preview Generation:** Optionally generate readable slugs and OpenGraph titles/descriptions from any destination URL.
+- **⏰ Control Every Link:** Set expiration dates, password protection, unsafe-link warning pages, URL cloaking, or optional reverse proxying.
+- **📱 Smart Routing:** Redirect visitors automatically by device (iOS / Android) or country.
+- **🖼️ Custom Social Previews & QR Codes:** Customize OpenGraph cards and generate styled QR codes for sharing.
+- **🛡️ Team Ready & Portable:** Protect your dashboard with a site token or Cloudflare Access SSO, check broken links in bulk, import/export JSON, and export analytics to CSV.
+- **🌐 Multi-language:** Built-in localization across 12 languages for both the dashboard and redirect pages.
 
-## 🪧 Demo
+> [!TIP]
+> **Who is Sink for?**
+>
+> Sink is built for **individuals and small teams** who want a fast, self-hosted link shortener on Cloudflare.
+>
+> Looking for a managed service with multi-team workspaces and SLA? Try **[S.EE](https://sink.cool/see)**.
+>
+> Prefer running on your own Node.js server or Docker instead of Cloudflare? Check out our sibling edition, **[Slite](https://github.com/miantiao-me/Slite)**.
 
-Experience the demo at [Sink.Cool](https://sink.cool/dashboard). Log in using the Site Token below:
+## 📱 Clients & Integrations
+
+Use your self-hosted Sink instance from anywhere:
+
+- **Web Dashboard** — Full link management, deep analytics, 3D live globe, broken-link checker, and backup/migration tools.
+- **Mobile App (iOS & Android)** — Shorten links from the Share Sheet or clipboard, inspect mobile charts, and manage multiple instances. [App Guide](./app/README.md) · [App Store](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
+- **Official Browser Extension (Chrome, Edge, Arc & Firefox)** — Shorten the active tab in one click, browse links and click trends in the side panel, or use keyboard shortcuts (`Alt+Shift+S` / `Alt+Shift+L`). [Extension Guide](./extension/README.md)
+- **Community Ecosystem** — [Raycast-Sink](https://github.com/foru17/raycast-sink) · [Apple Shortcuts](https://s.search1api.com/sink001) · [Sink Tool](https://github.com/zhuzhuyule/sink-extension) · [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
+
+## 🪧 Live Demo
+
+Try the interactive demo at [Sink.Cool](https://sink.cool/dashboard) with the Site Token below:
 
 ```txt
 Site Token: SinkCool
@@ -71,94 +86,62 @@ Site Token: SinkCool
 
 <details>
   <summary><b>Screenshots</b></summary>
-  <img alt="Analytics" src="./docs/images/sink.cool_dashboard.png"/>
-  <img alt="Links" src="./docs/images/sink.cool_dashboard_links.png"/>
-  <img alt="Link Analytics" src="./docs/images/sink.cool_dashboard_link_slug.png"/>
+  <img alt="Links" src="./docs/public/images/sink.cool_dashboard_links.png"/>
+  <img alt="Link Analytics" src="./docs/public/images/sink.cool_dashboard_link_slug.png"/>
+  <img alt="Realtime" src="./docs/public/images/sink.cool_dashboard_realtime.png"/>
 </details>
 
-## 🧱 Technologies Used
+## 🚀 Getting Started
 
-- **Framework**: [Nuxt](https://nuxt.com/)
-- **Database**: [Cloudflare Workers KV](https://developers.cloudflare.com/kv/)
-- **Analytics Engine**: [Cloudflare Workers Analytics Engine](https://developers.cloudflare.com/analytics/)
-- **UI Components**: [shadcn-vue](https://www.shadcn-vue.com/)
-- **Styling:** [Tailwind CSS](https://tailwindcss.com/)
-- **Deployment**: [Cloudflare](https://www.cloudflare.com/)
+- **Deploy to Cloudflare Workers:** Follow the [Quick Start & Deployment Guide](https://docs.sink.cool/deployment/workers) (or watch the [video tutorial](https://www.youtube.com/watch?v=MkU23U2VE9E)).
+- **Configure Your Instance:** Set tokens, custom domains, redirects, webhooks, and Cloudflare Access in the [Configuration Docs](https://docs.sink.cool/configuration/).
+- **Automate with the REST API:** Browse the [API Docs](https://docs.sink.cool/api/) or test live endpoints in the [Scalar API Reference](https://sink.cool/_docs/scalar).
+- **Need Help?** Check the [Troubleshooting & FAQs](https://docs.sink.cool/faqs).
 
-## 🚗 Roadmap [WIP]
+## 🧰 Connect AI Assistants (MCP)
 
-We welcome your contributions and PRs.
+Sink includes a built-in MCP endpoint at `POST /api/mcp` so AI assistants can create, search, update, tag, and analyze your short links directly.
 
-- [x] Browser Extension - [Sink Tool](https://github.com/zhuzhuyule/sink-extension)
-- [x] Chrome Extension - [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
-- [x] Raycast Extension - [Raycast-Sink](https://github.com/foru17/raycast-sink)
-- [x] Apple Shortcuts - [Sink Shortcuts](https://s.search1api.com/sink001)
-- [x] iOS App - [Sink](https://apps.apple.com/app/id6745417598)
-- [ ] Enhanced Link Management (with Cloudflare D1)
-- [ ] Analytics Enhancements (Support for merging filter conditions)
-- [ ] Dashboard Performance Optimization (Infinite loading)
-- [ ] Units Test
+> Replace the domain and bearer token below with your own Sink instance URL and `SINK_SITE_TOKEN`.
 
-## 🏗️ Deployment
-
-> Video tutorial: [Watch here](https://www.youtube.com/watch?v=MkU23U2VE9E)
-
-We currently support deployment to [Cloudflare Workers](./docs/deployment/workers.md) (recommended) and [Cloudflare Pages](./docs/deployment/pages.md).
-
-## ⚒️ Configuration
-
-[Configuration Docs](./docs/configuration.md)
-
-## 🔌 API
-
-[API Docs](./docs/api.md)
-
-## 🤖 AI Skills
-
-Install Sink AI Skills for enhanced coding assistance:
-
-```bash
-npx skills add miantiao-me/sink
+```sh
+claude mcp add --transport http sink https://sink.cool/api/mcp --header "Authorization: Bearer SinkCool"
 ```
 
-## 🧰 MCP
-
-We currently do not support native MCP Server, but we have OpenAPI documentation, and you can use the following method to support MCP.
-
-> Replace the domain name in `OPENAPI_SPEC_URL` with your own domain name.
->
-> The `API_KEY` is the same as the `NUXT_SITE_TOKEN` in the environment variables.
+Or add it to any MCP-compatible client:
 
 ```json
 {
   "mcpServers": {
     "sink": {
-      "command": "uvx",
-      "args": [
-        "mcp-openapi-proxy"
-      ],
-      "env": {
-        "OPENAPI_SPEC_URL": "https://sink.cool/_docs/openapi.json",
-        "API_KEY": "SinkCool",
-        "TOOL_WHITELIST": "/api/link"
+      "type": "http",
+      "url": "https://sink.cool/api/mcp",
+      "headers": {
+        "Authorization": "Bearer SinkCool"
       }
     }
   }
 }
 ```
 
-## 🙋🏻 FAQs
-
-[FAQs](./docs/faqs.md)
+See the [Integrations & MCP documentation](https://docs.sink.cool/integrations/) for the complete tool list.
 
 ## 💖 Credits
 
-1. [**Cloudflare**](https://www.cloudflare.com/)
-2. [**NuxtHub**](https://hub.nuxt.com/)
+1. [**Cloudflare**](https://www.cloudflare.com/) — Serverless Workers, D1, KV, R2, Analytics Engine, and Workers AI.
+2. [**Bklit**](https://bklit.com/) / [**Bklit UI**](https://github.com/bklit/bklit-ui) — Design inspiration, chart components, and React Native Skia visualizations across Sink clients.
 3. [**Astroship**](https://astroship.web3templates.com/)
 4. [**Tailark**](https://tailark.com/)
 
+## 📄 License
+
+[AGPL-3.0-only](LICENSE) © [miantiao-me](https://github.com/miantiao-me)
+
 ## ☕ Sponsor
 
-1. [Follow Me on X(Twitter)](https://404.li/x).
-2. [Become a sponsor to on GitHub](https://github.com/sponsors/miantiao-me).
+1. [Follow Me on X (Twitter)](https://404.li/x)
+2. [Become a sponsor on GitHub](https://github.com/sponsors/miantiao-me)
+
+---
+
+<sub>Contributing or developing locally? See [AGENTS.md](./AGENTS.md) and [DESIGN.md](./DESIGN.md).</sub>

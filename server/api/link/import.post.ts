@@ -1,6 +1,17 @@
+import { chunk } from 'es-toolkit/array'
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { createError, isError, readBody, setResponseHeader } from 'nitro/h3'
+
 import type { ImportResult } from '#shared/schemas/import'
 import { ImportDataSchema } from '#shared/schemas/import'
 import { nanoid } from '#shared/schemas/link'
+import { normalizeDomain } from '#shared/utils/domain'
+
+import { getRuntimeConfig } from '../../config/runtime'
+import { createLinks, normalizeSlug } from '../../services/link-store'
+import { normalizeLinkPasswordForStorage } from '../../utils/link-password'
+import { assertLinkWritesAllowed, assertProxyPermission } from '../../utils/link-processing'
+import { parseValidated } from '../../utils/validation'
 
 defineRouteMeta({
   openAPI: {
@@ -8,55 +19,38 @@ defineRouteMeta({
     security: [{ bearerAuth: [] }],
     requestBody: {
       required: true,
-      content: {
-        'application/json': {
-          schema: {
-            type: 'object',
-            required: ['version', 'links'],
-            properties: {
-              version: { type: 'string', description: 'Export format version' },
-              exportedAt: { type: 'string', description: 'Export timestamp (ISO 8601)' },
-              count: { type: 'integer', description: 'Number of links in export' },
-              links: {
-                type: 'array',
-                description: 'Array of links to import',
-                items: {
-                  type: 'object',
-                  required: ['url', 'slug'],
-                  properties: {
-                    id: { type: 'string', description: 'Link ID (auto-generated if not provided)' },
-                    url: { type: 'string', description: 'The target URL' },
-                    slug: { type: 'string', description: 'The slug for the short link' },
-                    comment: { type: 'string', description: 'Optional comment' },
-                    createdAt: { type: 'integer', description: 'Creation timestamp (unix seconds)' },
-                    updatedAt: { type: 'integer', description: 'Last update timestamp (unix seconds)' },
-                    expiration: { type: 'integer', description: 'Expiration timestamp (unix seconds)' },
-                    title: { type: 'string', description: 'Custom title for link preview' },
-                    description: { type: 'string', description: 'Custom description for link preview' },
-                    image: { type: 'string', description: 'Custom image for link preview' },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
+      content: { 'application/json': {} },
     },
   },
 })
 
-export default eventHandler(async (event) => {
-  const kvBatchLimit = useRuntimeConfig(event).public.kvBatchLimit as string
-  const maxLinks = Math.floor(+kvBatchLimit / 2)
+// h3 errors carry their text in `statusText` while `message` may stay empty.
+function describeImportError(error: unknown): string {
+  if (isError(error)) return error.message || error.statusText || 'Unknown error'
+  if (error instanceof Error) return error.message || 'Unknown error'
+  return 'Unknown error'
+}
 
-  const importData = await readValidatedBody(event, ImportDataSchema.parse)
+function getImportLinkCount(body: unknown): number {
+  if (Array.isArray(body)) return body.length
+  if (body && typeof body === 'object' && 'links' in body && Array.isArray(body.links))
+    return body.links.length
+  return 0
+}
 
-  if (importData.links.length > maxLinks) {
+export default defineHandler(async (event) => {
+  assertLinkWritesAllowed(event, 'import')
+
+  const { importRequestLimit } = getRuntimeConfig(event)
+  const rawBody = await readBody(event)
+  if (getImportLinkCount(rawBody) > importRequestLimit) {
     throw createError({
       status: 400,
-      statusText: `Too many links. Maximum ${maxLinks} links per request.`,
+      statusText: `Too many links. Maximum ${importRequestLimit} links per request.`,
     })
   }
+
+  const importData = parseValidated(ImportDataSchema, rawBody)
 
   const result: ImportResult = {
     success: 0,
@@ -67,56 +61,76 @@ export default eventHandler(async (event) => {
     failedItems: [],
   }
 
-  for (let i = 0; i < importData.links.length; i++) {
-    const linkData = importData.links[i]
+  const chunkSize = 4
+  for (const [batchIndex, batch] of chunk(importData.links, chunkSize).entries()) {
+    const offset = batchIndex * chunkSize
+    const prepared = await Promise.all(
+      batch.map(async (linkData, chunkIndex) => {
+        const index = offset + chunkIndex
 
-    if (!linkData) {
-      result.failed++
-      result.failedItems.push({
-        index: i,
-        slug: '',
-        url: '',
-        reason: 'Missing link data',
-      })
-      continue
-    }
+        try {
+          assertProxyPermission(event, linkData)
+          const slug = normalizeSlug(event, linkData.slug)
+          const now = Math.floor(Date.now() / 1000)
+          const domain = linkData.domain ? normalizeDomain(linkData.domain) : undefined
+          const link = {
+            ...linkData,
+            id: linkData.id || nanoid(10)(),
+            slug,
+            ...(domain ? { domain } : {}),
+            createdAt: linkData.createdAt ?? now,
+            updatedAt: linkData.updatedAt ?? now,
+          }
+          if (link.password) link.password = await normalizeLinkPasswordForStorage(link.password)
+          return { index, linkData, link }
+        } catch (error) {
+          return { index, linkData, error }
+        }
+      }),
+    )
 
-    try {
-      const slug = normalizeSlug(event, linkData.slug)
-      const existingLink = await getLink(event, slug)
-
-      if (existingLink) {
-        result.skippedItems.push({ index: i, slug, url: linkData.url })
-        result.skipped++
+    const writable = prepared.filter((item) => 'link' in item)
+    const writeResults = await createLinks(
+      event,
+      writable.map((item) => item.link!),
+    )
+    let writeIndex = 0
+    for (const item of prepared) {
+      if ('error' in item) {
+        result.failed++
+        result.failedItems.push({
+          index: item.index,
+          slug: item.linkData.slug,
+          url: item.linkData.url,
+          reason: describeImportError(item.error),
+        })
         continue
       }
 
-      const now = Math.floor(Date.now() / 1000)
-      const link = {
-        id: linkData.id || nanoid(10)(),
-        url: linkData.url,
-        slug,
-        comment: linkData.comment,
-        createdAt: linkData.createdAt || now,
-        updatedAt: linkData.updatedAt || now,
-        expiration: linkData.expiration,
-        title: linkData.title,
-        description: linkData.description,
-        image: linkData.image,
+      const writeResult = writeResults[writeIndex++]!
+      if ('error' in writeResult) {
+        result.failed++
+        result.failedItems.push({
+          index: item.index,
+          slug: item.link.slug,
+          url: item.linkData.url,
+          reason: describeImportError(writeResult.error),
+        })
+      } else if (!writeResult.created) {
+        result.skippedItems.push({
+          index: item.index,
+          slug: item.link.slug,
+          url: item.linkData.url,
+        })
+        result.skipped++
+      } else {
+        result.successItems.push({
+          index: item.index,
+          slug: item.link.slug,
+          url: item.linkData.url,
+        })
+        result.success++
       }
-
-      await putLink(event, link)
-      result.successItems.push({ index: i, slug, url: linkData.url })
-      result.success++
-    }
-    catch (error) {
-      result.failed++
-      result.failedItems.push({
-        index: i,
-        slug: linkData.slug,
-        url: linkData.url,
-        reason: error instanceof Error ? error.message : 'Unknown error',
-      })
     }
   }
 

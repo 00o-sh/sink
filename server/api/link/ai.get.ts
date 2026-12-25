@@ -1,5 +1,13 @@
-import { destr } from 'destr'
+import { defineHandler, defineRouteMeta } from 'nitro'
+import type { H3Event } from 'nitro/h3'
+import { getValidatedQuery } from 'nitro/h3'
 import { z } from 'zod'
+
+import { APP_CONFIG } from '#shared/config/app'
+
+import { getRuntimeConfig } from '../../config/runtime'
+import { normalizeSlug } from '../../services/link-store'
+import { type AiChatMessage, runAiJsonCompletion } from '../../utils/ai'
 
 defineRouteMeta({
   openAPI: {
@@ -17,56 +25,47 @@ defineRouteMeta({
   },
 })
 
-interface AiChatResponse {
-  response?: string
-  choices?: { message?: { content?: string } }[]
+function fallbackSlug(event: H3Event, url: string): string {
+  let source = 'link'
+
+  try {
+    const urlObj = new URL(url)
+    const pathSegments = urlObj.pathname.split('/').filter(Boolean)
+    source = pathSegments.at(-1) ?? urlObj.hostname
+  } catch {
+    source = 'link'
+  }
+
+  const sanitizedSlug =
+    source
+      .replace(/[^A-Z0-9-]/gi, '-')
+      .slice(0, 50)
+      .replace(/^-+|-+$/g, '') || 'link'
+
+  return normalizeSlug(event, sanitizedSlug)
 }
 
-export default eventHandler(async (event) => {
-  const url = (await getValidatedQuery(event, z.object({
-    url: z.string().url(),
-  }).parse)).url
-  const { cloudflare } = event.context
-  const { AI } = cloudflare.env
+export default defineHandler(async (event) => {
+  const { url } = await getValidatedQuery(event, z.object({ url: z.url() }))
+  const { aiPrompt } = getRuntimeConfig(event)
+  const { slugRegex } = APP_CONFIG
 
-  if (!AI) {
-    throw createError({ status: 501, statusText: 'AI not enabled' })
-  }
-
-  const { aiPrompt, aiModel } = useRuntimeConfig(event)
-  const { slugRegex } = useAppConfig()
-
-  const markdown = await fetchPageMarkdown(event, url, AI)
-  const userContent = markdown
-    ? `URL: ${url}\n\nPage content:\n${markdown}`
-    : url
-
-  const messages = [
+  const messages: AiChatMessage[] = [
     { role: 'system', content: aiPrompt.replace('{slugRegex}', slugRegex.toString()) },
-
     { role: 'user', content: 'https://www.cloudflare.com/' },
     { role: 'assistant', content: '{"slug": "cloudflare"}' },
-
     { role: 'user', content: 'https://github.com/nuxt/' },
     { role: 'assistant', content: '{"slug": "nuxt"}' },
-
     { role: 'user', content: 'https://sink.cool/' },
     { role: 'assistant', content: '{"slug": "sink-cool"}' },
-
     { role: 'user', content: 'https://github.com/miantiao-me/sink' },
     { role: 'assistant', content: '{"slug": "sink"}' },
-
-    { role: 'user', content: userContent },
+    { role: 'user', content: url },
   ]
 
-  const response = await AI.run(aiModel as keyof AiModels, { messages }) as AiChatResponse
-
-  let content = response.response ?? response.choices?.[0]?.message?.content ?? ''
-  // Strip markdown code block wrapper (e.g. ```json\n{...}\n```)
-  const codeBlockMatch = content.match(/```\w*\n([^`]+)```/)
-  if (codeBlockMatch?.[1]) {
-    content = codeBlockMatch[1].trim()
+  const result = await runAiJsonCompletion(event, messages, 'slug generation')
+  const slug = typeof result?.slug === 'string' ? result.slug.trim() : ''
+  return {
+    slug: slug ? normalizeSlug(event, slug) : fallbackSlug(event, url),
   }
-
-  return destr(content)
 })

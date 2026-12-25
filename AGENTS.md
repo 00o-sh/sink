@@ -1,198 +1,89 @@
-# Repository Guidelines
+# Sink Repository Guide
 
-Guidelines for agentic coding agents operating in the Sink codebase.
+Self-hosted URL shortener with analytics running on Cloudflare Workers (TanStack Start + React 19 + Nitro v3 + D1/KV/R2/Analytics Engine).
 
-## Project Overview
+## Tech stack & sibling edition
 
-Sink is a link shortener with analytics, running 100% on Cloudflare. Uses Nuxt 4 frontend and Cloudflare Workers backend.
+- **Server**: Nitro v3 + H3 v2 on Cloudflare Workers with Static Assets (`cloudflare_module` preset, deployed via `cf`; Cloudflare Pages is unsupported).
+- **Frontend**: React 19, TanStack Start, TanStack Router, TanStack Query, TanStack Form, and Zustand.
+- **UI & Charts**: shadcn/ui (Base UI, `base-vega`), [Bklit UI](https://github.com/bklit/bklit-ui) charts (`@bklit` registry), and Tailwind CSS v4.
+- **Storage & Services**: Cloudflare D1 (Drizzle ORM) as authoritative link store, Workers KV as write-through read cache, Analytics Engine for telemetry, optional R2 for backups/uploads, and optional Workers AI.
+- **MCP**: Built-in `POST /api/mcp` using `@modelcontextprotocol/server` SDK v2 (per-request transport with stateless JSON fallback).
+- **Toolchain & Docs**: Vite+ (`vp`), Fumadocs (`@sink/docs`), WXT (`@sink/extension`), and Expo SDK 58 (`@sink/app`).
+- **Sibling repository**: [Slite](https://github.com/miantiao-me/Slite) is the Node.js 24+/Docker sibling edition. Keep features, API contracts, and file organization compatible wherever practical.
+- **Agent skills**: Sink ships coding-agent skills installable via `npx skills add miantiao-me/sink`.
 
-**All documentation and comments must be in English.**
+## Non-obvious constraints
 
-## Project Structure
+- Write all documentation and code comments in English.
+- Use Node.js >=24 and pnpm 12 (`package.json` is authoritative). Root tooling is unified via Vite+ (`vp`: Vite 8, Rolldown, Oxlint with `oxlint-tsgolint`, Oxfmt, Vitest 5). Do not add ESLint, Prettier, or standalone Vitest to the root package.
+- Workspace scope: root is the Cloudflare Workers app; `docs/` (`@sink/docs`, see `docs/AGENTS.md`) and `extension/` (`@sink/extension`, see `extension/AGENTS.md`) are pnpm workspace packages; `app/` (`@sink/app`, see `app/AGENTS.md`) is an isolated Expo package with its own `app/pnpm-workspace.yaml`. Root `vite.config.ts` centralizes Oxlint (`typeAware` + `typeCheck`) and Oxfmt across **all four packages** (`vp check` discovers each package's `tsconfig.json` automatically; install `app` dependencies via `pnpm -C app install` before running full-repo `pnpm check`, or scope Web-only checks with `vp check src server shared tests scripts`). Vitest suites remain separate per package.
+- Do not hand-edit `src/components/ui/**` (shadcn Base UI), `src/components/charts/**`, or `src/components/shimmering-text.tsx` (vendored Bklit UI primitives); all are excluded from Oxlint and Oxfmt.
+- Read `DESIGN.md` before UI work across **Web, Mobile App, Browser Extension, and Docs** (`src/styles/globals.css`, `shared/config/chart-palettes.ts`, `src/components/ui/**`, and `src/components/charts/**` are authoritative). Do not invent undocumented tokens or override primitive chrome (radius, border, shadow, background, typography, padding, height, interaction states) in feature classes; build app-owned wrappers outside `src/components/ui/**` for recurring exceptions. Use `DropdownMenu` for action lists, `Popover` for anchored content, and `SidebarMenu`/`SidebarMenuItem`/`SidebarMenuButton` for sidebar nav. Run `npx @google/design.md lint DESIGN.md` after changing tokens or `DESIGN.md`.
+- Brand icon assets across all platforms are generated deterministically from `scripts/build-icons.mjs` (`pnpm build:icons`); keep `<SinkLogo />` (`src/components/SinkLogo.tsx`) aligned with it.
+- All imports in `src/`, `server/`, and `shared/` are explicit (zero framework auto-imports). Use `lucide-react` for Lucide icons and `@icons-pack/react-simple-icons` for brand icons.
+- Application forms live in dedicated `*Form.tsx` components (`@tanstack/react-form` + Zod). Business dialogs live in dedicated `*Dialog.tsx` / `*Modal.tsx` components (`AlertDialog` for confirmations, `ResponsiveModal` for adaptive task flows); do not inline them in unrelated components.
+- Locale JSON files live in `i18n/locales/<locale>/*.json` (declared in `i18n/config.json` with regional tags + flag emojis—`en-US`, `zh-CN`, `zh-TW`, `ja-JP`, `ko-KR`, `de-DE`, `fr-FR`, `id-ID`, `it-IT`, `pt-BR`, `pt-PT`, `vi-VN`—and mirrored in `shared/config/locales.ts`, `extension/src/lib/locales/*.json`, and `app/src/locales/*.json`). Group Web keys by owning product domain—never add cross-cutting `ux`, `ui`, or `messages` namespaces. Keep all 12 locales aligned across Web, Extension, and Mobile App on modules, keys, and single-brace `{var}` placeholders, and run `pnpm locales:check` after edits.
 
-```
-app/                    # Nuxt 4 application (main app layer)
-  ├── components/       # Vue components (PascalCase)
-  │   └── ui/           # shadcn-vue components (DO NOT EDIT - auto-generated)
-  ├── composables/      # Vue composables (camelCase, use* prefix)
-  ├── pages/            # File-based routing
-  ├── types/            # TypeScript types (re-exports from shared/)
-  ├── utils/            # Utility functions
-  └── lib/              # Shared helpers
-layers/dashboard/       # Dashboard layer (extends app/)
-  └── app/components/dashboard/  # Dashboard-specific components
-shared/                 # Shared code (client + server)
-  ├── schemas/          # Zod validation schemas
-  └── types/            # Shared TypeScript types
-server/                 # Nitro server (Cloudflare Workers)
-  ├── api/              # API endpoints (method suffix: create.post.ts)
-  └── utils/            # Server utilities (auto-imported)
-tests/                  # Vitest tests (Cloudflare Workers pool)
-```
-
-## Commands
-
-Use **pnpm** (v10+) with **Node.js 22+**.
+## Commands & verification
 
 ```bash
-# Development
-pnpm dev                  # Start dev server (port 7465)
-pnpm build                # Production build
-pnpm preview              # Worker preview via wrangler
-pnpm lint:fix             # ESLint with auto-fix (ALWAYS run before commit)
-pnpm types:check          # TypeScript type check
-
-# Testing (Vitest + @cloudflare/vitest-pool-workers)
-pnpm vitest               # Watch mode
-pnpm vitest run           # CI mode (run once)
-pnpm vitest tests/api/link.spec.ts       # Single test file
-pnpm vitest -t "creates new link"        # Match test name pattern
-
-# Deployment
-pnpm deploy:pages         # Deploy to Cloudflare Pages
-pnpm deploy:worker        # Deploy to Cloudflare Workers
+pnpm install                              # runs build:map, gen:types, and simple-git-hooks
+pnpm dev                                  # applies local D1 migrations + Vite+ dev server on :7465
+pnpm build                                # production build (8 GB heap) -> .output/ & .cloudflare/output/v1/
+pnpm preview                              # local Worker preview via `cf dev`
+pnpm check                                # repo-wide fmt + lint (type-aware, deny warnings) + typecheck (`vp -C . check`; alias: `pnpm types:check`)
+pnpm check:docs                           # docs-only `vp check`
+pnpm check:extension                      # extension `wxt prepare` + `vp check`
+pnpm check:app                            # mobile app `vp check` (requires `pnpm -C app install`)
+pnpm lint:fix                             # auto-fix repo-wide Oxlint issues
+pnpm fmt                                  # format repo-wide files with Oxfmt
+pnpm locales:check                        # verify all 12 locale packs across Web, Extension, and App
+pnpm build:icons                          # regenerate Web, Docs, App, and Extension icon assets
+pnpm test --run                           # full root Vitest suite (non-watch)
+pnpm test --run tests/api/link.spec.ts    # single test file
+pnpm test --run -t 'creates new link'     # tests matching a name
+pnpm test:extension                       # extension Vitest suite (supports file/name args)
+pnpm test:layout                          # browser layout checks for Web and Chrome extension pages
+pnpm build:docs                           # static Fumadocs export to docs/dist/client
 ```
 
-## Code Style
+- There is no validation CI workflow (only `issue-assistant.yml`); run `pnpm types:check`, relevant tests, and subpackage checks locally before finishing.
+- Pre-commit (`simple-git-hooks` + `lint-staged`) runs `vp lint --fix` and `vp fmt` on staged files only; it does not replace full checks.
+- Authenticated tests read `SINK_SITE_TOKEN` (fallback `NUXT_SITE_TOKEN`) from `.env` (template: `.env.example`).
 
-Uses `@antfu/eslint-config` with `eslint-plugin-better-tailwindcss`. Run `pnpm lint:fix` before committing.
+## Architecture & gotchas
 
-**Formatting**: 2-space indent | Single quotes | No semicolons | Trailing commas
+- `src/` (React 19 + TanStack Start/Router): `/` and `__root.tsx` are SSR-prerendered (`prerender.routes: ['/']`); `/dashboard/**` runs client-only (`ssr: false`), and `/dashboard` redirects to `/dashboard/links`. Use `@tanstack/react-query` + `apiFetch` (`src/lib/api.ts`) for server state and `zustand` (`src/stores/*`) for client-only state.
+- `server/` (Nitro v3 + H3 v2, `cloudflare_module` preset) targets Cloudflare Workers with Static Assets exclusively (Cloudflare Pages is unsupported). `shared/` owns cross-runtime Zod schemas, types, and utilities (`#shared/...`); never import `src/**` from `server/**`.
+- Runtime env vars use `SINK_*` with `NITRO_*` / `NUXT_PUBLIC_*` / `NUXT_*` fallbacks in `server/config/runtime.ts`; public config is served unauthenticated by `GET /api/config`. When adding a non-secret runtime var, also add it to the allowlists in `cloudflare.config.ts` (`PUBLIC_RUNTIME_VAR_NAMES` / `SERVER_RUNTIME_VAR_NAMES`) so `cf deploy` forwards it as a Worker var—never add secrets (`SINK_SITE_TOKEN`, `SINK_WEBHOOK_SECRET`).
+- D1 is the authoritative link store; KV is a write-through read cache and temporary fallback until D1 records a completed KV-to-D1 migration. Always persist links through `server/services/link-store/index.ts`; direct KV writes lose authoritative data.
+- `server/services/analytics/` owns Analytics Engine access logs, query construction, ownership filters, and query execution for API routes and MCP tools.
+- `shared/schemas/link.ts` maintains separate create, edit, import, stored, and legacy-KV contracts—do not merge them or drop legacy KV parsing.
+- Middleware order in `server/middleware/` is load-bearing: `0.openapi.ts` (injects Zod JSON Schemas into `/_docs/openapi.json` because Nitro's `defineRouteMeta` is static-only; update it when changing documented request bodies) -> `1.redirect.ts` (public short-link resolution first) -> `2.auth.ts` (authenticates `/api/**` except `GET /api/config` via site token or Cloudflare Access) -> `3.link-store-gate.ts` (blocks link-store routes while KV-to-D1 migration is pending).
+- Workers bindings (`DB`, `KV`, `ANALYTICS`, `ANALYTICS_SQL`, `AI`, `R2`, `ASSETS`) are declared in `cloudflare.config.ts`; run `pnpm gen:types` after changing bindings to regenerate `.cloudflare/types/index.d.ts`.
+- `/dashboard/realtime` is intentionally pseudo-live (10s polling + bounded client-side replay queue at ~1 event/sec on Bklit `GlobeChart`); do not replace it with SSE or WebSockets.
+- OpenAPI docs are served at `/_docs/openapi.json`, `/_docs/scalar`, and `/_docs/swagger`.
 
-### TypeScript
+## Database & deployment
 
-- Use TypeScript everywhere; prefer `interface` for objects, `type` for unions/aliases
-- Avoid `any`; use proper types or `unknown`
-- Use Zod for runtime validation in `shared/schemas/`
-- Export types with `export type` for type-only exports
-
-```typescript
-// shared/schemas/link.ts - shared validation
-export const LinkSchema = z.object({
-  id: z.string().trim().max(26),
-  url: z.string().trim().url().max(2048),
-  slug: z.string().trim().max(2048).regex(slugRegex),
-})
-export type Link = z.infer<typeof LinkSchema>
+```bash
+pnpm db:generate         # Drizzle schema: server/database/schema.ts -> drizzle/
+pnpm db:migrate:local    # apply migrations to local D1 (.wrangler/state) via cf
+pnpm db:migrate:remote   # MUTATES remote D1 (requires DEPLOY_D1_DATABASE_ID)
 ```
 
-### Vue Components
+- Commit generated `drizzle/` migrations whenever `server/database/schema.ts` changes; tests apply `drizzle/` automatically. Prefer Drizzle ORM over raw D1 SQL unless Drizzle cannot express the operation or an atomic migration pattern must be preserved.
+- `pnpm deploy` runs `pnpm db:migrate:remote && cf deploy --prebuilt`. Treat `pnpm deploy` and `pnpm db:migrate:remote` as production-mutating—ask first or use `cf deploy --prebuilt --dry-run` locally.
 
-Use `<script setup lang="ts">` always. Files: PascalCase (`LinkEditor.vue`).
+## Testing quirks
 
-```vue
-<script setup lang="ts">
-import type { Link } from '@/types'
-import { Copy } from 'lucide-vue-next'
+- Vitest runs `@cloudflare/vitest-plugin` against `cloudflare.config.ts` with one shared Worker (`isolate: false`, `maxWorkers: 1`); `tests/setup.ts` stubs remote-only `ANALYTICS_SQL` and applies `drizzle/` migrations.
+- Worker/API tests execute `.output/server/worker.mjs` built by `pnpm build`. Always run `pnpm build` after `server/` or `cloudflare.config.ts` changes before running Worker tests, or tests will hit stale output.
+- Use unique slugs and cleanup helpers from `tests/utils.ts`; never mark state-sharing suites concurrent.
 
-const props = defineProps<{ link: Link }>()
-const emit = defineEmits<{ update: [link: Link] }>()
-</script>
+## Generated & ignored artifacts
 
-<template>
-  <div>{{ props.link.slug }}</div>
-</template>
-```
-
-### Imports
-
-- **Prefer Nuxt auto-imports**: `ref`, `computed`, `useFetch`, `useState`, `useRuntimeConfig`, etc.
-- **Explicit imports for**: external libs, types (`import type { Link } from '@/types'`), icons (`import { Copy } from 'lucide-vue-next'`)
-- **Server utils are auto-imported**: Functions in `server/utils/` are available globally in server code
-
-### Naming Conventions
-
-| Item           | Convention       | Example            |
-| -------------- | ---------------- | ------------------ |
-| Components     | PascalCase       | `LinkEditor.vue`   |
-| Composables    | `use` prefix     | `useAuthToken()`   |
-| API routes     | method suffix    | `create.post.ts`   |
-| Directories    | kebab-case       | `dashboard/links/` |
-| Functions/vars | camelCase        | `getLink`          |
-| Constants      | UPPER_SNAKE_CASE | `TOKEN_KEY`        |
-
-### Error Handling
-
-```typescript
-// Server API - use createError for HTTP errors
-export default eventHandler(async (event) => {
-  const link = await readValidatedBody(event, LinkSchema.parse)
-  if (existingLink) {
-    throw createError({ status: 409, statusText: 'Link already exists' })
-  }
-})
-```
-
-## Cloudflare Bindings
-
-Access via destructuring `event.context`:
-
-```typescript
-const { cloudflare } = event.context
-const { KV, ANALYTICS, AI, R2 } = cloudflare.env
-```
-
-| Binding     | Type             | Purpose                      |
-| ----------- | ---------------- | ---------------------------- |
-| `KV`        | Workers KV       | Link storage (`link:{slug}`) |
-| `ANALYTICS` | Analytics Engine | Click tracking & analytics   |
-| `AI`        | Workers AI       | AI-powered slug generation   |
-| `R2`        | R2 Bucket        | Image uploads & backup       |
-
-## Testing Patterns
-
-Tests use `@cloudflare/vitest-pool-workers` with real Cloudflare bindings (single worker, shared storage).
-
-```typescript
-import { generateMock } from '@anatine/zod-mock'
-import { describe, expect, it } from 'vitest'
-import { fetchWithAuth, postJson } from '../utils'
-
-describe.sequential('/api/link/create', () => {
-  it('creates new link with valid data', async () => {
-    const response = await postJson('/api/link/create', { url: 'https://example.com', slug: 'test' })
-    expect(response.status).toBe(201)
-  })
-})
-```
-
-**Test utilities** (`tests/utils.ts`):
-
-- `fetchWithAuth(path, options)` - GET with auth header
-- `postJson(path, body, withAuth?)` - POST JSON with optional auth
-- `putJson(path, body, withAuth?)` - PUT JSON with optional auth
-- `fetch(path, options)` - Raw fetch without auth
-
-Use `describe.sequential` for tests that share state (most API tests).
-
-## UI Components
-
-- Use shadcn-vue from `app/components/ui/` - **Never edit** (auto-generated)
-- Use `ResponsiveModal` for mobile-optimized dialogs
-- Use Tailwind CSS v4 for styling
-- Use static English for `aria-label` (no `$t()` translations)
-- Icons from `lucide-vue-next`
-
-## Commits
-
-Follow Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`
-
-## Pre-commit
-
-`simple-git-hooks` runs `lint-staged` on commit, auto-runs `eslint --fix` on staged files.
-
-## API Route Patterns
-
-API routes use method suffix convention:
-
-- `create.post.ts` → `POST /api/link/create`
-- `query.get.ts` → `GET /api/link/query`
-- `edit.put.ts` → `PUT /api/link/edit`
-
-Server utils in `server/utils/` are auto-imported:
-
-- `getLink(event, slug)` - Fetch link from KV
-- `putLink(event, link)` - Store link in KV
-- `deleteLink(event, slug)` - Remove link from KV
-- `normalizeSlug(event, slug)` - Case normalization
-- `buildShortLink(event, slug)` - Construct full URL
+- `pnpm install` regenerates `public/countries.geojson` (`build:map`) and `.cloudflare/types/index.d.ts` (`gen:types`).
+- `pnpm build` regenerates `.output/`, `.cloudflare/output/v1/`, and `src/routeTree.gen.ts`.
+- `pnpm build:testimonials` mutates tracked `src/data/testimonials.json` (network-dependent, randomized order); do not run casually.

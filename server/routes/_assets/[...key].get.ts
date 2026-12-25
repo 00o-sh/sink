@@ -1,10 +1,13 @@
-import { LinkSchema } from '#shared/schemas/link'
+import { defineHandler } from 'nitro'
+import { createError, getRouterParam, setHeader } from 'nitro/h3'
 
-const slugValidator = LinkSchema.shape.slug
+import { SlugSchema } from '#shared/schemas/link'
 
-export default eventHandler(async (event) => {
-  const { cloudflare } = event.context
-  const { R2 } = cloudflare.env
+import { requireCloudflareEnv } from '../../utils/bindings'
+import { requireR2Bucket } from '../../utils/r2'
+
+export default defineHandler(async (event) => {
+  const R2 = requireR2Bucket(requireCloudflareEnv(event))
   const key = getRouterParam(event, 'key')
 
   if (!key) {
@@ -23,7 +26,7 @@ export default eventHandler(async (event) => {
   }
 
   const slug = parts[1]
-  const slugResult = slugValidator.safeParse(slug)
+  const slugResult = SlugSchema.safeParse(slug)
   if (!slugResult.success) {
     throw createError({ status: 400, statusText: 'Invalid slug format' })
   }

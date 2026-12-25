@@ -1,4 +1,10 @@
-import { z } from 'zod'
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { getValidatedQuery } from 'nitro/h3'
+
+import { ListLinksQuerySchema } from '#shared/schemas/link'
+
+import { listLinks } from '../../services/link-store'
+import { sanitizeLinksPassword } from '../../utils/link-password'
 
 defineRouteMeta({
   openAPI: {
@@ -9,7 +15,7 @@ defineRouteMeta({
         name: 'limit',
         in: 'query',
         required: false,
-        schema: { type: 'integer', default: 20, maximum: 1024 },
+        schema: { type: 'integer', default: 20, maximum: 1000 },
         description: 'Maximum number of links to return',
       },
       {
@@ -19,18 +25,55 @@ defineRouteMeta({
         schema: { type: 'string' },
         description: 'Pagination cursor from previous response',
       },
+      {
+        name: 'sort',
+        in: 'query',
+        required: false,
+        schema: { type: 'string', enum: ['az', 'za', 'newest', 'oldest'], default: 'newest' },
+        description: 'Link sort order',
+      },
+      {
+        name: 'tag',
+        in: 'query',
+        required: false,
+        schema: { type: 'string' },
+        description: 'Exact normalized tag filter',
+      },
+      {
+        name: 'domain',
+        in: 'query',
+        required: false,
+        schema: { type: 'string' },
+        description: 'Exact domain filter (host)',
+      },
+      {
+        name: 'owner',
+        in: 'query',
+        required: false,
+        schema: { type: 'string' },
+        description:
+          'Admin-only: restrict to one owner email, or "__unassigned__" for links with no owner. Ignored for non-admins.',
+      },
+      {
+        name: 'status',
+        in: 'query',
+        required: false,
+        schema: { type: 'string', enum: ['active', 'expired', 'all'], default: 'active' },
+        description: 'Expiration status filter',
+      },
     ],
   },
 })
 
-const ListQuerySchema = z.object({
-  limit: z.coerce.number().max(1024).default(20),
-  cursor: z.string().trim().max(1024).optional(),
-})
+export default defineHandler(async (event) => {
+  const { limit, cursor, sort, tag, domain, owner, status } = await getValidatedQuery(
+    event,
+    ListLinksQuerySchema,
+  )
 
-export default eventHandler(async (event) => {
-  const { limit, cursor } = await getValidatedQuery(event, ListQuerySchema.parse)
-
-  const list = await listLinks(event, { limit, cursor })
-  return list
+  const list = await listLinks(event, { limit, cursor, sort, tag, domain, owner, status })
+  return {
+    ...list,
+    links: sanitizeLinksPassword(list.links),
+  }
 })

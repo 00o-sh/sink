@@ -3,10 +3,16 @@ minimumReleaseAgeExclude:
   - '@unabandoned/qrcode@2.0.0'
   - '@unabandoned/send@2.1.0'
   - '@unabandoned/serve-static@4.0.0'
+  - '@unabandoned/debug@5.0.0'
+  - '@unabandoned/http-errors@3.0.0'
+  - '@unabandoned/mime-types@4.0.0'
 
 nodeLinker: hoisted
 
 overrides:
+  'debug': npm:@unabandoned/debug@^5.0.0
+  'http-errors': npm:@unabandoned/http-errors@^3.0.0
+  'mime-types': npm:@unabandoned/mime-types@^4.0.0
   'color-convert': npm:@unabandoned/color-convert@^3.3.0
   'qrcode': npm:@unabandoned/qrcode@^2.0.0
   'send': npm:@unabandoned/send@^2.1.0

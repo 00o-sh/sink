@@ -3,6 +3,8 @@ packages:
   - extension
 
 overrides:
+  'color-convert': npm:@unabandoned/color-convert@^3.3.0
+  'path-browserify': npm:@unabandoned/path-browserify@^1.0.5
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vitest@*: 5.1.2
 
@@ -20,3 +22,5 @@ minimumReleaseAgeExclude:
   - fumadocs-core@17.0.3
   - fumadocs-ui@17.0.3
   - i18next@27.2.16
+  - '@unabandoned/color-convert@3.3.0'
+  - '@unabandoned/path-browserify@1.0.5'

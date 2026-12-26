@@ -182,6 +182,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  color-convert: npm:@unabandoned/color-convert@^3.3.0
+  path-browserify: npm:@unabandoned/path-browserify@^1.0.5
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vitest@*: 5.1.2
 
@@ -2592,6 +2594,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@unabandoned/color-convert@3.3.0':
+    resolution: {integrity: sha512-ZAtcKhNTdvynGJGUYEAaR6XQyVhNYGLyBRt5lhTQiLXxKBhPrP2r1I0z7aWbstWJ9QNCq3ULIvzMAY5vR22nGA==}
+    engines: {node: '>=18'}
+
+  '@unabandoned/path-browserify@1.0.5':
+    resolution: {integrity: sha512-I6gh25hkY8gJHu3Y0Ot3Fz4oVxlb3tfaqzTbx/cgVZJDtwqjZIzOfH8umR09yWqYD7ecbS/r1Sf1xuOLmd2T3g==}
+    engines: {node: '>=14'}
+
   '@ungap/structured-clone@1.3.3':
     resolution: {integrity: sha512-60YRaenCQcVjYEKOcG824+DRGGIQ3VKErcBoAEDJZz5bKIs2ZG+X/H9Nk+Q6EVkwJk5QNApxbrc5QtBSwtrXAg==}
 
@@ -3011,13 +3021,6 @@ packages:
 
   collapse-white-space@2.1.0:
     resolution: {integrity: sha512-loKTxY1zCOuG4j9f6EPnuyyYkf58RnhhWTvRoZEokgB+WbdXehfjFviyOVYkqzEWz1Q5kRiZdBYS5SwxbQYwzw==}
-
-  color-convert@2.0.1:
-    resolution: {integrity: sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==}
-    engines: {node: '>=7.0.0'}
-
-  color-name@1.1.4:
-    resolution: {integrity: sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==}
 
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
@@ -4475,9 +4478,6 @@ packages:
   parse-ms@4.0.0:
     resolution: {integrity: sha512-TXfryirbmq34y8QBwgqCVLi+8oA3oWx2eAnSn62ITyEhEYaWRlVZ2DvMM9eZbMs/RfxPu/PK/aBLyGj4IrqMHw==}
     engines: {node: '>=18'}
-
-  path-browserify@1.0.1:
-    resolution: {integrity: sha512-b7uo2UCUOYZcnF/3ID0lulOJi/bafxa1xPe7ZPsammBSpjSWQkjNxlt635YGS2MiR9GjvuXCtz2emr3jbsz98g==}
 
   path-exists@3.0.0:
     resolution: {integrity: sha512-bpC7GYwiDYQ4wYLe+FA8lhRjhQCMcQGuSgGGqDkg/QerRWw9CmGRT0iSOVRSZJ29NMLZgIzqaljJ63oaL4NIJQ==}
@@ -6896,7 +6896,7 @@ snapshots:
   '@ts-morph/common@0.29.1':
     dependencies:
       minimatch: 11.0.19
-      path-browserify: 1.0.1
+      path-browserify: '@unabandoned/path-browserify@1.0.5'
       tinyglobby: 0.2.17
 
   '@tsrs/darwin-arm64@7.1.0-rc.5':
@@ -7060,6 +7060,10 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
+
+  '@unabandoned/color-convert@3.3.0': {}
+
+  '@unabandoned/path-browserify@1.0.5': {}
 
   '@ungap/structured-clone@1.3.3': {}
 
@@ -7258,7 +7262,7 @@ snapshots:
 
   ansi-styles@4.3.0:
     dependencies:
-      color-convert: 2.0.1
+      color-convert: '@unabandoned/color-convert@3.3.0'
 
   ansi-styles@5.2.0: {}
 
@@ -7399,12 +7403,6 @@ snapshots:
   code-block-writer@13.0.3: {}
 
   collapse-white-space@2.1.0: {}
-
-  color-convert@2.0.1:
-    dependencies:
-      color-name: 1.1.4
-
-  color-name@1.1.4: {}
 
   comma-separated-tokens@2.0.3: {}
 
@@ -9007,8 +9005,6 @@ snapshots:
       is-hexadecimal: 2.0.1
 
   parse-ms@4.0.0: {}
-
-  path-browserify@1.0.1: {}
 
   path-exists@3.0.0: {}
 

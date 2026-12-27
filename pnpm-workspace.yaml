@@ -3,6 +3,7 @@ packages:
   - extension
 
 overrides:
+  'debug': npm:@unabandoned/debug@^5.0.0
   'color-convert': npm:@unabandoned/color-convert@^3.3.0
   'path-browserify': npm:@unabandoned/path-browserify@^1.0.5
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4001
@@ -24,3 +25,4 @@ minimumReleaseAgeExclude:
   - i18next@27.2.16
   - '@unabandoned/color-convert@3.3.0'
   - '@unabandoned/path-browserify@1.0.5'
+  - '@unabandoned/debug@5.0.0'

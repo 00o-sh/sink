@@ -6,7 +6,5 @@
     "group:allNonMajor",
     ":maintainLockFilesWeekly"
   ],
-  "postUpdateOptions": [
-    "pnpmDedupe"
-  ]
+  "postUpdateOptions": ["pnpmDedupe"]
 }
